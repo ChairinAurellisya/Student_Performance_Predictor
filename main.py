@@ -1,14 +1,37 @@
 import joblib
 import pandas as pd
-from pathlib import Path
+import matplotlib.pyplot as plt
+import seaborn as sns
 
-# 1. Load Dataset
+from pathlib import Path
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score
+)
+
+
+# 2. LOAD DATASET
+
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "student.csv"
 
 df = pd.read_csv(DATA_PATH)
 
-# 2. Select Required Columns
+print("===== ORIGINAL DATASET =====")
+print(df.head())
+
+print("\nDataset Information:")
+df.info()
+
+print("\nDataset Shape:")
+print(df.shape)
+
+
+# 3. DATA PREPROCESSING
+
 selected_columns = [
     "Hours_Studied",
     "Attendance",
@@ -19,14 +42,14 @@ selected_columns = [
 
 df = df[selected_columns]
 
-# 3. Check Missing Values
-print("Missing Values Before Cleaning:")
+# Check missing values
+print("\n===== MISSING VALUES BEFORE CLEANING =====")
 print(df.isnull().sum())
 
-# 4. Remove Missing Data
+# Remove missing values
 df = df.dropna()
 
-# 5. Convert Categorical Data
+# Convert categorical data into numerical data
 df = pd.get_dummies(
     df,
     columns=["Motivation_Level"],
@@ -34,25 +57,20 @@ df = pd.get_dummies(
     dtype=int
 )
 
-# 6. Display Cleaned Dataset
-print("\nCleaned Dataset:")
+print("\n===== CLEANED DATASET =====")
 print(df.head())
-
-print("\nDataset Information:")
-print(df.info())
 
 print("\nMissing Values After Cleaning:")
 print(df.isnull().sum())
 
-print("\nDataset Shape:")
+print("\nCleaned Dataset Shape:")
 print(df.shape)
 
 
+# 4. EXPLORATORY DATA ANALYSIS (EDA)
 
-import matplotlib.pyplot as plt
-import seaborn as sns
+# A. Correlation Heatmap
 
-# 1. Correlation Heatmap
 plt.figure(figsize=(8, 6))
 
 correlation = df.corr()
@@ -66,9 +84,11 @@ sns.heatmap(
 
 plt.title("Correlation Heatmap")
 plt.tight_layout()
+plt.show()
 
 
-# 2. Study Hours vs Exam Score
+# B. Study Hours vs Exam Score
+
 plt.figure(figsize=(8, 5))
 
 plt.scatter(
@@ -81,9 +101,11 @@ plt.ylabel("Exam Score")
 plt.title("Study Hours vs Exam Score")
 
 plt.tight_layout()
+plt.show()
 
 
-# 3. Attendance vs Exam Score
+# C. Attendance vs Exam Score
+
 plt.figure(figsize=(8, 5))
 
 plt.scatter(
@@ -96,56 +118,19 @@ plt.ylabel("Exam Score")
 plt.title("Attendance vs Exam Score")
 
 plt.tight_layout()
-
-
-# Display All Figures
 plt.show()
 
 
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+# 5. MACHINE LEARNING - LINEAR REGRESSION
 
-# 1. Separate Features and Target
+# Separate Features and Target
+
 X = df.drop("Exam_Score", axis=1)
 y = df["Exam_Score"]
 
-# 2. Split Dataset
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y,
-    test_size=0.2,
-    random_state=42
-)
 
-# 3. Create Linear Regression Model
-model = LinearRegression()
+# Split Dataset (80% Training, 20% Testing)
 
-# 4. Train Model
-model.fit(X_train, y_train)
-
-# 5. Make Predictions
-y_pred = model.predict(X_test)
-
-# 6. Evaluate Model
-mae = mean_absolute_error(y_test, y_pred)
-mse = mean_squared_error(y_test, y_pred)
-r2 = r2_score(y_test, y_pred)
-
-print("\n===== MODEL EVALUATION =====")
-print("Mean Absolute Error (MAE):", mae)
-print("Mean Squared Error (MSE):", mse)
-print("R2 Score:", r2)
-
-
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-
-# 1. Separate Features and Target
-X = df.drop("Exam_Score", axis=1)
-y = df["Exam_Score"]
-
-# 2. Split Dataset
 X_train, X_test, y_train, y_test = train_test_split(
     X,
     y,
@@ -153,68 +138,57 @@ X_train, X_test, y_train, y_test = train_test_split(
     random_state=42
 )
 
-# 3. Create Linear Regression Model
+print("\n===== DATASET SPLIT =====")
+print("Training Data:", X_train.shape)
+print("Testing Data:", X_test.shape)
+
+
+# Create Linear Regression Model
+
 model = LinearRegression()
 
-# 4. Train Model
+
+# Train Model
+
 model.fit(X_train, y_train)
 
-# 5. Make Predictions
+print("\nModel Training Completed!")
+
+
+# 6. MAKE PREDICTIONS
+
 y_pred = model.predict(X_test)
 
-# 6. Model Evaluation
+
+# 7. MODEL EVALUATION
+
 mae = mean_absolute_error(y_test, y_pred)
 mse = mean_squared_error(y_test, y_pred)
+rmse = mse ** 0.5
 r2 = r2_score(y_test, y_pred)
 
 print("\n===== MODEL EVALUATION =====")
-print("Mean Absolute Error (MAE):", mae)
-print("Mean Squared Error (MSE):", mse)
-print("R2 Score:", r2)
+
+print(f"Mean Absolute Error (MAE): {mae:.2f}")
+print(f"Mean Squared Error (MSE): {mse:.2f}")
+print(f"Root Mean Squared Error (RMSE): {rmse:.2f}")
+print(f"R2 Score: {r2:.3f}")
 
 
-# =================================
-# MACHINE LEARNING - LINEAR REGRESSION
-# =================================
+# 8. SAVE TRAINED MODEL
 
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+MODEL_PATH = BASE_DIR / "student_model.pkl"
 
-# 1. Separate Features and Target
-X = df.drop("Exam_Score", axis=1)
-y = df["Exam_Score"]
+joblib.dump(model, MODEL_PATH)
 
-# 2. Split Dataset (80% Training, 20% Testing)
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y,
-    test_size=0.2,
-    random_state=42
-)
+print("\n===== MODEL SAVING =====")
+print("Model successfully saved!")
+print("Model Location:", MODEL_PATH)
 
-# 3. Create Model
-model = LinearRegression()
 
-# 4. Train Model
-model.fit(X_train, y_train)
+# 9. DATASET STATISTICS
 
-# 5. Make Prediction
-y_pred = model.predict(X_test)
-
-# 6. Evaluate Model
-mae = mean_absolute_error(y_test, y_pred)
-mse = mean_squared_error(y_test, y_pred)
-r2 = r2_score(y_test, y_pred)
-
-print("\n===== MODEL EVALUATION =====")
-print("MAE:", mae)
-print("MSE:", mse)
-print("R2 Score:", r2)
-
-# Save trained model
-joblib.dump(model, BASE_DIR / "student_model.pkl")
-
-print("\nModel successfully saved!")
-
-print("\n===== DATA RANGE =====")
+print("\n===== DATASET STATISTICS =====")
 print(df.describe())
+
+print("\n===== PROGRAM COMPLETED =====")
